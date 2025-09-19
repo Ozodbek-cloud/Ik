@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  MASTER
+  USER
+  ADMIN
+}
+
+model User {
+  id           String   @id @default(uuid())
+  firstName    String
+  lastName     String
+  phone        String   @unique
+  password     String
+  role         UserRole @default(USER)
+  add_address  String?
+  rates        Rating[]
+  files        Files[]
+  profession   String?
+  region       String?
+  district     String?
+  masterOrders Orders[] @relation("MasterOrders")
+  clientOrders Orders[] @relation("ClientOrders")
+  createdAt    DateTime @default(now())
+
+  @@map("users")
+}
+
+model Files {
+  id        String   @id @default(ulid())
+  fileType  String
+  fileUrl   String
+  userId    String
+  user      User     @relation(references: [id], fields: [userId], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@map("files")
+}
+
+model Orders {
+  id String @id @default(ulid())
+
+  masterId String?
+  master   User?   @relation("MasterOrders", fields: [masterId], references: [id], onDelete: SetNull)
+  clientId String?
+  client   User?   @relation("ClientOrders", fields: [clientId], references: [id], onDelete: SetNull)
+  address String
+  description String
+
+  @@map("orders")
+}
+
+model Rating {
+  id        Int      @id @default(autoincrement())
+  rate      Int
+  comment   String
+  userId    String
+  user      User     @relation(references: [id], fields: [userId])
+  createdAt DateTime @default(now())
+}
